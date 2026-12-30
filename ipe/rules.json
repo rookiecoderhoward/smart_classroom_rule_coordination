@@ -1,0 +1,50 @@
+{
+  "devices": {
+    "ac":           {"name": "冷氣",     "power": 1500},
+    "ventilation":  {"name": "換氣設備", "power": 500},
+    "dehumidifier": {"name": "除濕機",   "power": 800},
+    "light":        {"name": "照明",     "power": 300},
+    "heater":       {"name": "熱水器",   "power": 1200}
+  },
+  "sensors": {
+    "temperature":    {"name": "溫度",       "unit": "°C",  "min": -10, "max": 60},
+    "humidity":       {"name": "濕度",       "unit": "%",   "min": 0,   "max": 100},
+    "occupancy":      {"name": "人數",       "unit": "人",  "min": 0,   "max": 200},
+    "co2":            {"name": "CO2",        "unit": "ppm", "min": 0,   "max": 10000},
+    "illuminance":    {"name": "照度",       "unit": "lux", "min": 0,   "max": 100000},
+    "power_usage":    {"name": "總用電",     "unit": "W",   "min": 0,   "max": 100000},
+    "power_limit":    {"name": "供電上限",   "unit": "W",   "min": 0,   "max": 100000},
+    "heater_request": {"name": "熱水器需求", "unit": "",    "min": 0,   "max": 1}
+  },
+  "adaptive": {
+    "alpha": 1.0,
+    "beta": 1.0,
+    "gamma": 1.0,
+    "aging_step_s": 8,
+    "aging_max": 10,
+    "switch_margin": 1.0,
+    "min_hold_s": 16
+  },
+  "profiles": {
+    "A": {
+      "title": "語意衝突 (MWIS)：提案 Slide 4",
+      "rules": [
+        {"id": "R1", "name": "高溫開冷氣",     "when": {"property": "temperature", "op": ">=", "value": 30}, "device": "ac",    "action": "ON",  "weight": 5, "urgency_per_unit": 0.5},
+        {"id": "R2", "name": "無人關冷氣",     "when": {"property": "occupancy",   "op": "==", "value": 0},  "device": "ac",    "action": "OFF", "weight": 4},
+        {"id": "R3", "name": "用電超限關冷氣", "when": {"property": "power_usage", "op": ">",  "value_property": "power_limit"}, "device": "ac", "action": "OFF", "weight": 8, "safety": true},
+        {"id": "R4", "name": "高濕開冷氣",     "when": {"property": "humidity",    "op": ">=", "value": 80}, "device": "ac",    "action": "ON",  "weight": 6, "urgency_per_unit": 0.2},
+        {"id": "R5", "name": "昏暗開燈",       "when": {"property": "illuminance", "op": "<",  "value": 100}, "device": "light", "action": "ON", "weight": 3}
+      ]
+    },
+    "B": {
+      "title": "資源受限智慧教室 (Knapsack + Conflict Graph)：提案 Slide 5",
+      "rules": [
+        {"id": "R1", "name": "高溫開冷氣",     "when": {"property": "temperature",    "op": ">=", "value": 30},   "device": "ac",           "action": "ON", "weight": 8, "urgency_per_unit": 0.5, "critical_at": 38},
+        {"id": "R2", "name": "CO2偏高開換氣",  "when": {"property": "co2",            "op": ">=", "value": 1000}, "device": "ventilation",  "action": "ON", "weight": 10, "urgency_per_unit": 0.005, "safety": true},
+        {"id": "R3", "name": "高濕開除濕機",   "when": {"property": "humidity",       "op": ">=", "value": 70},   "device": "dehumidifier", "action": "ON", "weight": 5, "urgency_per_unit": 0.05},
+        {"id": "R4", "name": "有人開照明",     "when": {"property": "occupancy",      "op": ">",  "value": 0},    "device": "light",        "action": "ON", "weight": 6, "safety": true},
+        {"id": "R5", "name": "熱水需求開熱水器", "when": {"property": "heater_request", "op": "==", "value": 1},  "device": "heater",       "action": "ON", "weight": 3}
+      ]
+    }
+  }
+}

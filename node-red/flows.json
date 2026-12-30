@@ -1,0 +1,501 @@
+[
+  {
+    "id": "sc_tab_main",
+    "type": "tab",
+    "label": "智慧教室協調系統 (IN-AE)",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "c_cfg",
+    "type": "comment",
+    "z": "sc_tab_main",
+    "name": "① 設定 (IP / 埠號要改就改這裡)",
+    "x": 170,
+    "y": 40,
+    "wires": [],
+    "info": ""
+  },
+  {
+    "id": "i_cfg",
+    "type": "inject",
+    "z": "sc_tab_main",
+    "name": "啟動時載入設定",
+    "x": 160,
+    "y": 80,
+    "wires": [
+      [
+        "f_cfg"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date"
+  },
+  {
+    "id": "f_cfg",
+    "type": "function",
+    "z": "sc_tab_main",
+    "name": "設定",
+    "x": 370,
+    "y": 80,
+    "wires": [
+      []
+    ],
+    "func": "flow.set(\"cfg\", {\n    inUrl:  \"http://127.0.0.1:8080\",   // IN-CSE\n    mnUrl:  \"http://127.0.0.1:8282\",   // MN-CSE\n    inBase: \"in-cse/in-name\",\n    mnBase: \"mn-cse/mn-name\",\n    useInCse: env.get(\"SC_USE_IN_CSE\") !== \"false\",  // false = 直接讀寫 MN\n    origin: \"CDashboard\",              // 本 IN-AE 的 originator\n    rvi: \"3\"\n});\nnode.status({fill:\"green\", shape:\"dot\", text:\"設定完成\"});\nreturn null;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "c_read",
+    "type": "comment",
+    "z": "sc_tab_main",
+    "name": "② IN-CSE 訂閱通知 / 每 3 秒輪詢 -> 取最新決策紀錄",
+    "x": 230,
+    "y": 150,
+    "wires": [],
+    "info": ""
+  },
+  {
+    "id": "h_notify",
+    "type": "http in",
+    "z": "sc_tab_main",
+    "name": "",
+    "x": 160,
+    "y": 200,
+    "wires": [
+      [
+        "f_ack"
+      ]
+    ],
+    "url": "/onem2m/decision",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "f_ack",
+    "type": "function",
+    "z": "sc_tab_main",
+    "name": "回覆通知 (含驗證)",
+    "x": 390,
+    "y": 200,
+    "wires": [
+      [
+        "r_notify"
+      ],
+      [
+        "f_getla"
+      ]
+    ],
+    "func": "const ri = msg.req.headers[\"x-m2m-ri\"] || \"notify\";\nconst res = {req: msg.req, res: msg.res, statusCode: 200, payload: \"\",\n             headers: {\"X-M2M-RSC\": \"2000\", \"X-M2M-RI\": ri}};\nreturn [res, {payload: \"\"}];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "r_notify",
+    "type": "http response",
+    "z": "sc_tab_main",
+    "name": "",
+    "x": 600,
+    "y": 180,
+    "wires": [],
+    "statusCode": "",
+    "headers": {}
+  },
+  {
+    "id": "i_poll",
+    "type": "inject",
+    "z": "sc_tab_main",
+    "name": "輪詢備援 (3s)",
+    "x": 160,
+    "y": 260,
+    "wires": [
+      [
+        "f_getla"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "3",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date"
+  },
+  {
+    "id": "f_getla",
+    "type": "function",
+    "z": "sc_tab_main",
+    "name": "組 GET la",
+    "x": 600,
+    "y": 240,
+    "wires": [
+      [
+        "q_la"
+      ]
+    ],
+    "func": "const c = flow.get(\"cfg\");\nif (!c) return null;\nconst path = c.useInCse ? c.inBase + \"/dashboard/decisions\" : c.mnBase + \"/coordinator/decisions\";\nreturn {\n    method: \"GET\",\n    url: (c.useInCse ? c.inUrl : c.mnUrl) + \"/~/\" + path + \"/la\",\n    headers: {\"X-M2M-Origin\": c.origin, \"X-M2M-RI\": \"d\" + Date.now(),\n              \"X-M2M-RVI\": c.rvi, \"Accept\": \"application/json\"}\n};",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "q_la",
+    "type": "http request",
+    "z": "sc_tab_main",
+    "name": "GET decisions/la",
+    "x": 790,
+    "y": 240,
+    "wires": [
+      [
+        "f_store"
+      ]
+    ],
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": true,
+    "headers": []
+  },
+  {
+    "id": "f_store",
+    "type": "function",
+    "z": "sc_tab_main",
+    "name": "存入快取",
+    "x": 990,
+    "y": 240,
+    "wires": [
+      []
+    ],
+    "func": "const cin = msg.payload && msg.payload[\"m2m:cin\"];\nif (!cin) {\n    const why = msg.statusCode === 404 ? \"尚無資料\" : \"讀取失敗 \" + msg.statusCode;\n    flow.set(\"link\", why);\n    node.status({fill:\"yellow\", shape:\"ring\", text: why});\n    return null;\n}\nlet d;\ntry { d = JSON.parse(cin.con); }\ncatch (e) { node.warn(\"決策紀錄不是合法 JSON\"); return null; }\nflow.set(\"link\", \"ok\");\nflow.set(\"latest\", d);\nconst hist = flow.get(\"history\") || [];\nconst key = d.time + \"#\" + d.seq;\nif (!hist.length || hist[0].key !== key) {\n    hist.unshift({key: key, time: d.time, profile: d.profile, objective: d.objective, power: d.power,\n        p_max: d.p_max, selected: d.rules.filter(r => r.status === \"selected\").map(r => r.id),\n        commands: d.commands.map(c => c.device + \":\" + c.action)});\n    flow.set(\"history\", hist.slice(0, 10));\n}\nnode.status({fill:\"green\", shape:\"dot\", text:\"#\" + d.seq + \" \" + d.time});\nreturn null;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "c_api",
+    "type": "comment",
+    "z": "sc_tab_main",
+    "name": "③ 儀表板與 App Inventor 用的 API",
+    "x": 180,
+    "y": 320,
+    "wires": [],
+    "info": ""
+  },
+  {
+    "id": "h_state",
+    "type": "http in",
+    "z": "sc_tab_main",
+    "name": "",
+    "x": 150,
+    "y": 360,
+    "wires": [
+      [
+        "f_state"
+      ]
+    ],
+    "url": "/api/state",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "f_state",
+    "type": "function",
+    "z": "sc_tab_main",
+    "name": "回傳快取",
+    "x": 370,
+    "y": 360,
+    "wires": [
+      [
+        "r_state"
+      ]
+    ],
+    "func": "msg.headers = {\"Cache-Control\": \"no-store\"};\nmsg.payload = {link: flow.get(\"link\") || \"尚未連線\", latest: flow.get(\"latest\") || null,\n               history: flow.get(\"history\") || []};\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "r_state",
+    "type": "http response",
+    "z": "sc_tab_main",
+    "name": "",
+    "x": 570,
+    "y": 360,
+    "wires": [],
+    "statusCode": "",
+    "headers": {}
+  },
+  {
+    "id": "h_app",
+    "type": "http in",
+    "z": "sc_tab_main",
+    "name": "",
+    "x": 150,
+    "y": 420,
+    "wires": [
+      [
+        "f_app"
+      ]
+    ],
+    "url": "/api/app",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "f_app",
+    "type": "function",
+    "z": "sc_tab_main",
+    "name": "App 用純文字摘要",
+    "x": 390,
+    "y": 420,
+    "wires": [
+      [
+        "r_app"
+      ]
+    ],
+    "func": "const d = flow.get(\"latest\");\nlet out;\nif (!d) {\n    out = \"尚無決策資料 (\" + (flow.get(\"link\") || \"尚未連線\") + \")\";\n} else {\n    const s = d.sensors;\n    const names = {ac:\"冷氣\", ventilation:\"換氣\", dehumidifier:\"除濕\", light:\"照明\", heater:\"熱水器\"};\n    const mark = {selected:\"✔ 執行\", merged:\"✔ 併入\", conflict:\"✘ 衝突\", waiting:\"… 等待\"};\n    const v = x => (x === undefined ? \"-\" : x);\n    const lines = [\n        \"規則組 \" + d.profile + \"｜\" + (d.adaptive ? \"自適應權重\" : \"固定權重\") + \"｜\" + d.time,\n        \"溫度 \" + v(s.temperature) + \"°C  濕度 \" + v(s.humidity) + \"%\",\n        \"人數 \" + v(s.occupancy) + \"  CO2 \" + v(s.co2) + \"  照度 \" + v(s.illuminance),\n        \"受控功率 \" + d.power + \" / \" + v(d.p_max) + \" W  總權重 \" + d.objective,\n        \"──────────\"\n    ];\n    d.rules.filter(r => r.status !== \"idle\").forEach(r =>\n        lines.push(r.id + \" \" + names[r.device] + \" \" + r.action + \" W=\" + r.w + \"  \" + mark[r.status]));\n    const on = Object.keys(d.devices).filter(k => d.devices[k] === \"ON\").map(k => names[k]);\n    lines.push(\"──────────\", \"開啟中: \" + (on.join(\"、\") || \"無\"));\n    out = lines.join(\"\\n\");\n}\nmsg.headers = {\"Content-Type\": \"text/plain; charset=utf-8\", \"Cache-Control\": \"no-store\"};\nmsg.payload = out;\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "r_app",
+    "type": "http response",
+    "z": "sc_tab_main",
+    "name": "",
+    "x": 600,
+    "y": 420,
+    "wires": [],
+    "statusCode": "",
+    "headers": {}
+  },
+  {
+    "id": "c_cmd",
+    "type": "comment",
+    "z": "sc_tab_main",
+    "name": "④ 控制指令 (需 X-API-Key) -> 以 IN-AE 身分經 IN-CSE 轉送到 MN-CSE",
+    "x": 270,
+    "y": 490,
+    "wires": [],
+    "info": ""
+  },
+  {
+    "id": "h_cmd",
+    "type": "http in",
+    "z": "sc_tab_main",
+    "name": "",
+    "x": 150,
+    "y": 540,
+    "wires": [
+      [
+        "f_cmd"
+      ]
+    ],
+    "url": "/api/cmd",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "f_cmd",
+    "type": "function",
+    "z": "sc_tab_main",
+    "name": "驗證 token + 解析指令",
+    "x": 390,
+    "y": 540,
+    "wires": [
+      [
+        "f_next"
+      ],
+      [
+        "r_cmd"
+      ]
+    ],
+    "func": "function reply(code, text) {\n    msg.statusCode = code;\n    msg.headers = {\"Content-Type\": \"text/plain; charset=utf-8\"};\n    msg.payload = text;\n    return [null, msg];\n}\nconst token = env.get(\"APP_TOKEN\") || \"\";\nif (!token) return reply(503, \"Node-RED 未設定 APP_TOKEN，請用 scripts/start_nodered.sh 啟動\");\nif ((msg.req.headers[\"x-api-key\"] || \"\") !== token) return reply(401, \"token 錯誤\");\n\nlet p = msg.payload;\nif (Buffer.isBuffer(p)) p = p.toString(\"utf8\");\nif (p && typeof p === \"object\") p = p.cmd || Object.keys(p)[0];\nconst cmd = String(p || \"\").trim();\n\nconst scenario = name => [\n    {to: \"coordinator/requests\", con: {profile: name, adaptive: false, reset: true}},\n    {to: \"sensors/control\", con: {scenario: name}}];\nconst set = obj => [{to: \"sensors/control\", con: {set: obj}}];\nconst table = {\n    \"A\": scenario(\"A\"),\n    \"B\": scenario(\"B\"),\n    \"normal\": [{to: \"coordinator/requests\", con: {adaptive: false, reset: true}},\n               {to: \"sensors/control\", con: {scenario: \"normal\"}}],\n    \"adaptive_on\":  [{to: \"coordinator/requests\", con: {adaptive: true}}],\n    \"adaptive_off\": [{to: \"coordinator/requests\", con: {adaptive: false, reset: true}}],\n    \"temp40\": set({temperature: 40}),\n    \"temp32\": set({temperature: 32}),\n    \"limit2000\": set({power_limit: 2000}),\n    \"limit3000\": set({power_limit: 3000}),\n    \"heater_on\":  set({heater_request: 1}),\n    \"heater_off\": set({heater_request: 0})\n};\nif (!Object.prototype.hasOwnProperty.call(table, cmd)) return reply(400, \"不認得的指令: \" + cmd);\nmsg.cmd = cmd;\nmsg.steps = table[cmd].slice();\nreturn [msg, null];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "f_next",
+    "type": "function",
+    "z": "sc_tab_main",
+    "name": "下一步: oneM2M CREATE",
+    "x": 630,
+    "y": 520,
+    "wires": [
+      [
+        "q_cmd"
+      ]
+    ],
+    "func": "const c = flow.get(\"cfg\");\nconst step = msg.steps.shift();\nmsg.method = \"POST\";\nmsg.url = (c.useInCse ? c.inUrl : c.mnUrl) + \"/~/\" + c.mnBase + \"/\" + step.to;\nmsg.headers = {\"X-M2M-Origin\": c.origin, \"X-M2M-RI\": \"c\" + Date.now(), \"X-M2M-RVI\": c.rvi,\n               \"Content-Type\": \"application/json;ty=4\", \"Accept\": \"application/json\"};\nmsg.payload = JSON.stringify({\"m2m:cin\": {cnf: \"text/plain:0\", con: JSON.stringify(step.con)}});\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "q_cmd",
+    "type": "http request",
+    "z": "sc_tab_main",
+    "name": "POST cin",
+    "x": 830,
+    "y": 520,
+    "wires": [
+      [
+        "f_check"
+      ]
+    ],
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": true,
+    "headers": []
+  },
+  {
+    "id": "f_check",
+    "type": "function",
+    "z": "sc_tab_main",
+    "name": "檢查結果",
+    "x": 990,
+    "y": 520,
+    "wires": [
+      [
+        "f_next"
+      ],
+      [
+        "r_cmd"
+      ]
+    ],
+    "func": "const ok = msg.statusCode === 201 || msg.statusCode === 200;\nif (ok && msg.steps.length) return [msg, null];\nconst detail = typeof msg.payload === \"object\" ? JSON.stringify(msg.payload) : String(msg.payload);\nif (!ok) node.warn(\"指令失敗 \" + msg.statusCode + \" \" + detail);\nmsg.headers = {\"Content-Type\": \"text/plain; charset=utf-8\"};\nmsg.payload = ok ? \"OK: \" + msg.cmd : \"失敗 \" + msg.statusCode + \" \" + detail;\nmsg.statusCode = ok ? 200 : 502;\nreturn [null, msg];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "r_cmd",
+    "type": "http response",
+    "z": "sc_tab_main",
+    "name": "",
+    "x": 1150,
+    "y": 560,
+    "wires": [],
+    "statusCode": "",
+    "headers": {}
+  },
+  {
+    "id": "c_web",
+    "type": "comment",
+    "z": "sc_tab_main",
+    "name": "⑤ 網頁儀表板 http://<IP>:1880/dashboard",
+    "x": 190,
+    "y": 620,
+    "wires": [],
+    "info": ""
+  },
+  {
+    "id": "h_web",
+    "type": "http in",
+    "z": "sc_tab_main",
+    "name": "",
+    "x": 150,
+    "y": 660,
+    "wires": [
+      [
+        "t_web"
+      ]
+    ],
+    "url": "/dashboard",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "t_web",
+    "type": "template",
+    "z": "sc_tab_main",
+    "name": "儀表板 HTML",
+    "x": 380,
+    "y": 660,
+    "wires": [
+      [
+        "r_web"
+      ]
+    ],
+    "field": "payload",
+    "fieldType": "msg",
+    "format": "html",
+    "syntax": "plain",
+    "template": "<!DOCTYPE html>\n<html lang=\"zh-Hant\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>智慧教室語意規則協調系統</title>\n<style>\n  :root{--bg:#f4f6f8;--card:#fff;--ink:#1f2933;--mut:#6b7280;--line:#e5e7eb;--ok:#15803d;--wait:#b45309;--bad:#b91c1c}\n  *{box-sizing:border-box}\n  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,\"Noto Sans TC\",sans-serif}\n  header{padding:14px 20px;background:#111827;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center}\n  header h1{font-size:18px;margin:0;flex:1}\n  .pill{padding:2px 10px;border-radius:99px;background:#374151;font-size:12px}\n  main{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;padding:14px}\n  section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}\n  h2{font-size:14px;margin:0 0 10px;color:var(--mut)}\n  button{border:1px solid #cbd5e1;background:#fff;border-radius:7px;padding:8px 10px;margin:3px;cursor:pointer;font:inherit}\n  button:hover{background:#eef2ff}\n  input{font:inherit;padding:7px;border:1px solid #cbd5e1;border-radius:7px;width:150px}\n  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}\n  .kv{border:1px solid var(--line);border-radius:8px;padding:6px 8px}\n  .kv b{display:block;font-size:19px;font-variant-numeric:tabular-nums}\n  .kv span{font-size:12px;color:var(--mut)}\n  table{width:100%;border-collapse:collapse;font-size:13px}\n  td,th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left}\n  .s-selected,.s-merged{color:var(--ok);font-weight:700}\n  .s-waiting{color:var(--wait);font-weight:700}\n  .s-conflict{color:var(--bad);font-weight:700}\n  .bar{height:18px;background:#e5e7eb;border-radius:9px;overflow:hidden;margin:6px 0}\n  .bar i{display:block;height:100%;background:var(--ok)}\n  .dev{display:inline-block;padding:6px 12px;border-radius:8px;margin:3px;border:1px solid var(--line);color:var(--mut)}\n  .dev.on{background:#dcfce7;border-color:#86efac;color:var(--ok);font-weight:700}\n  .cmp td:first-child{color:var(--mut)}\n  #msg{font-size:13px;color:var(--mut)}\n  svg{width:100%;height:auto}\n</style>\n</head>\n<body>\n<header>\n  <h1>智慧教室 · 資源感知語意規則協調 (oneM2M)</h1>\n  <span class=\"pill\" id=\"p-profile\">—</span><span class=\"pill\" id=\"p-mode\">—</span>\n  <span class=\"pill\" id=\"p-engine\">—</span><span class=\"pill\" id=\"p-link\">連線中</span>\n</header>\n<main>\n  <section>\n    <h2>操作 (IN-AE → IN-CSE → MN-CSE)</h2>\n    <div><input id=\"token\" type=\"password\" placeholder=\"控制 token\"> <span id=\"msg\"></span></div>\n    <div>\n      <button data-c=\"A\">情境 A：語意衝突</button><button data-c=\"B\">情境 B：供電上限</button><button data-c=\"normal\">恢復正常</button><br>\n      <button data-c=\"temp40\">高溫 40°C</button><button data-c=\"temp32\">溫度 32°C</button>\n      <button data-c=\"limit2000\">限電 2000W</button><button data-c=\"limit3000\">限電 3000W</button><br>\n      <button data-c=\"heater_on\">要熱水</button><button data-c=\"heater_off\">不要熱水</button>\n      <button data-c=\"adaptive_on\">自適應權重 開</button><button data-c=\"adaptive_off\">自適應權重 關</button>\n    </div>\n  </section>\n  <section><h2>感測值</h2><div class=\"grid\" id=\"sensors\"></div></section>\n  <section><h2>衝突圖（紅線＝互斥；綠＝選中、黃＝等待資源、灰＝被衝突排除）</h2>\n    <svg id=\"graph\" viewBox=\"0 0 420 320\" role=\"img\" aria-label=\"規則衝突圖\"></svg></section>\n  <section><h2>已觸發規則</h2>\n    <table><thead><tr><th>規則</th><th>動作</th><th>權重</th><th>功率</th><th>結果</th></tr></thead><tbody id=\"rules\"></tbody></table></section>\n  <section><h2>資源與致動器</h2>\n    <div id=\"ptext\">—</div><div class=\"bar\"><i id=\"pbar\" style=\"width:0\"></i></div>\n    <div id=\"devices\"></div></section>\n  <section><h2>有協調 vs. 沒協調 (Lab 7 原始做法)</h2>\n    <table class=\"cmp\"><thead><tr><th></th><th>沒協調</th><th>本系統</th></tr></thead><tbody id=\"cmp\"></tbody></table></section>\n  <section style=\"grid-column:1/-1\"><h2>決策紀錄（來自 oneM2M contentInstance）</h2>\n    <table><thead><tr><th>時間</th><th>規則組</th><th>選中</th><th>總權重</th><th>功率</th><th>實際送出指令</th></tr></thead><tbody id=\"hist\"></tbody></table></section>\n</main>\n<script>\n(function(){\n  var NAMES={temperature:[\"溫度\",\"°C\"],humidity:[\"濕度\",\"%\"],occupancy:[\"人數\",\"人\"],co2:[\"CO2\",\"ppm\"],\n    illuminance:[\"照度\",\"lux\"],power_usage:[\"總用電\",\"W\"],power_limit:[\"供電上限\",\"W\"],heater_request:[\"熱水需求\",\"\"]};\n  var DEV={ac:\"冷氣\",ventilation:\"換氣設備\",dehumidifier:\"除濕機\",light:\"照明\",heater:\"熱水器\"};\n  var ST={selected:\"✔ 執行\",merged:\"✔ 併入\",conflict:\"✘ 衝突排除\",waiting:\"… 等待資源\"};\n  var $=function(id){return document.getElementById(id)};\n  var esc=function(x){return String(x).replace(/[&<>\"]/g,function(c){return {\"&\":\"&amp;\",\"<\":\"&lt;\",\">\":\"&gt;\",'\"':\"&quot;\"}[c]})};\n  var token=$(\"token\");\n  try{token.value=localStorage.getItem(\"scToken\")||\"\"}catch(e){}\n  token.addEventListener(\"input\",function(){try{localStorage.setItem(\"scToken\",token.value)}catch(e){}});\n  document.querySelectorAll(\"button[data-c]\").forEach(function(b){\n    b.addEventListener(\"click\",function(){\n      $(\"msg\").textContent=\"送出中…\";\n      fetch(\"/api/cmd\",{method:\"POST\",headers:{\"Content-Type\":\"text/plain\",\"X-API-Key\":token.value},body:b.dataset.c})\n        .then(function(r){return r.text()}).then(function(t){$(\"msg\").textContent=t})\n        .catch(function(e){$(\"msg\").textContent=\"無法連到 Node-RED：\"+e});\n    });\n  });\n  function graph(d){\n    var fired=d.rules.filter(function(r){return r.status!==\"idle\"}),pos={},out=\"\";\n    fired.forEach(function(r,i){var a=-Math.PI/2+i*2*Math.PI/fired.length;pos[r.id]=[210+125*Math.cos(a),160+112*Math.sin(a)]});\n    d.edges.forEach(function(e){if(pos[e[0]]&&pos[e[1]])out+='<line x1=\"'+pos[e[0]][0]+'\" y1=\"'+pos[e[0]][1]+'\" x2=\"'+pos[e[1]][0]+'\" y2=\"'+pos[e[1]][1]+'\" stroke=\"#dc2626\" stroke-width=\"2.5\"/>'});\n    fired.forEach(function(r){\n      var p=pos[r.id],fill={selected:\"#86efac\",merged:\"#dcfce7\",waiting:\"#fde68a\",conflict:\"#e5e7eb\"}[r.status];\n      out+='<circle cx=\"'+p[0]+'\" cy=\"'+p[1]+'\" r=\"38\" fill=\"'+fill+'\" stroke=\"'+(r.safety?\"#111827\":\"#6b7280\")+'\" stroke-width=\"'+(r.safety?3:1)+'\"/>'+\n        '<text x=\"'+p[0]+'\" y=\"'+(p[1]-10)+'\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\">'+r.id+(r.safety?\" 🔒\":\"\")+'</text>'+\n        '<text x=\"'+p[0]+'\" y=\"'+(p[1]+6)+'\" text-anchor=\"middle\" font-size=\"11\">'+esc(DEV[r.device])+\" \"+r.action+'</text>'+\n        '<text x=\"'+p[0]+'\" y=\"'+(p[1]+21)+'\" text-anchor=\"middle\" font-size=\"11\">W='+r.w+'</text>';\n    });\n    $(\"graph\").innerHTML=out||'<text x=\"210\" y=\"165\" text-anchor=\"middle\" fill=\"#6b7280\">目前沒有規則被觸發</text>';\n  }\n  function render(s){\n    $(\"p-link\").textContent=s.link===\"ok\"?\"oneM2M 連線正常\":s.link;\n    var d=s.latest; if(!d)return;\n    $(\"p-profile\").textContent=\"規則組 \"+d.profile+\"｜\"+d.title;\n    $(\"p-mode\").textContent=d.adaptive?\"自適應權重\":\"固定權重\";\n    $(\"p-engine\").textContent=d.engine;\n    $(\"sensors\").innerHTML=Object.keys(NAMES).map(function(k){var v=d.sensors[k];\n      return '<div class=\"kv\"><span>'+NAMES[k][0]+'</span><b>'+(v===undefined?\"-\":esc(v))+'</b><span>'+NAMES[k][1]+'</span></div>'}).join(\"\");\n    graph(d);\n    $(\"rules\").innerHTML=d.rules.filter(function(r){return r.status!==\"idle\"}).map(function(r){\n      return \"<tr><td>\"+r.id+\" \"+esc(r.name)+(r.safety?\" 🔒\":\"\")+\"</td><td>\"+esc(DEV[r.device])+\" \"+r.action+\"</td><td>\"+r.w+\"</td><td>\"+r.p+\"W</td><td class='s-\"+r.status+\"'>\"+ST[r.status]+\"</td></tr>\"}).join(\"\")||\"<tr><td colspan=5>無</td></tr>\";\n    $(\"ptext\").textContent=\"受控功率 \"+d.power+\" W / 上限 \"+(d.p_max===undefined?\"-\":d.p_max)+\" W　總權重 \"+d.objective+\"　決策耗時 \"+d.solve_ms+\" ms\";\n    var pct=d.p_max?Math.min(100,d.power/d.p_max*100):0;$(\"pbar\").style.width=pct+\"%\";\n    $(\"devices\").innerHTML=Object.keys(DEV).map(function(k){var on=d.devices[k]===\"ON\";\n      return '<span class=\"dev'+(on?\" on\":\"\")+'\">'+DEV[k]+\" \"+(d.devices[k]||\"-\")+\"</span>\"}).join(\"\");\n    var over=d.p_max!==undefined&&d.power_if_all>d.p_max;\n    $(\"cmp\").innerHTML=\"<tr><td>控制請求數</td><td>\"+d.naive_requests+\"</td><td>\"+d.commands.length+\"（只送狀態改變）</td></tr>\"+\n      \"<tr><td>互相矛盾的裝置</td><td class='\"+(d.conflicting_devices.length?\"s-conflict\":\"\")+\"'>\"+(d.conflicting_devices.map(function(x){return DEV[x]}).join(\"、\")||\"無\")+\"</td><td class='s-selected'>無</td></tr>\"+\n      \"<tr><td>需要功率</td><td class='\"+(over?\"s-conflict\":\"\")+\"'>\"+d.power_if_all+\" W\"+(over?\"（超限）\":\"\")+\"</td><td class='s-selected'>\"+d.power+\" W</td></tr>\";\n    $(\"hist\").innerHTML=s.history.map(function(h){return \"<tr><td>\"+esc(h.time)+\"</td><td>\"+h.profile+\"</td><td>\"+(h.selected.join(\", \")||\"-\")+\"</td><td>\"+h.objective+\"</td><td>\"+h.power+\" / \"+h.p_max+\"</td><td>\"+(esc(h.commands.join(\"  \"))||\"（無變化）\")+\"</td></tr>\"}).join(\"\");\n  }\n  function tick(){fetch(\"/api/state\").then(function(r){return r.json()}).then(render).catch(function(){$(\"p-link\").textContent=\"Node-RED 無回應\"}).then(function(){setTimeout(tick,1500)})}\n  tick();\n})();\n</script>\n</body>\n</html>\n",
+    "output": "str"
+  },
+  {
+    "id": "r_web",
+    "type": "http response",
+    "z": "sc_tab_main",
+    "name": "",
+    "x": 580,
+    "y": 660,
+    "wires": [],
+    "statusCode": "",
+    "headers": {}
+  }
+]

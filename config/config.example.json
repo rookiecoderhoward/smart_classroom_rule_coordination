@@ -1,0 +1,15 @@
+{
+  "mn": {"url": "http://127.0.0.1:8282", "cse_id": "mn-cse", "cse_name": "mn-name"},
+  "in": {"url": "http://127.0.0.1:8080", "cse_id": "in-cse", "cse_name": "in-name"},
+  "admin_originator": "admin:admin",
+  "rvi": "3",
+  "use_in_cse": true,
+  "bind_host": "127.0.0.1",
+  "notify_host": "127.0.0.1",
+  "ipe_port": 9001,
+  "sim_port": 9002,
+  "nodered_url": "http://127.0.0.1:1880",
+  "poll_interval_s": 3,
+  "debounce_s": 1.0,
+  "app_token": ""
+}
