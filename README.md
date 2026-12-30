@@ -1,6 +1,6 @@
 # smart_classroom_rule_coordination
 
-A resource-aware semantic rule coordination system for a smart classroom, built on oneM2M (IN-CSE / MN-CSE / AE). Sensor observations are described with SOSA/RDF and evaluated by SPARQL rules inside a Semantic IPE. When several rules fire at once, the system builds a conflict graph and solves a knapsack problem with conflict graph (KCG) to pick the rule set with the highest total weight under the power limit, with safety rules as hard constraints. A Node-RED dashboard (IN-AE) and an MIT App Inventor app are used to monitor and control the demo.
+A resource-aware semantic rule coordination system for a smart classroom, built on oneM2M (IN-CSE / MN-CSE / AE). Sensor observations are described with SOSA/RDF and evaluated by SPARQL rules inside a Semantic IPE. When several rules fire at once, the system builds a conflict graph and solves a knapsack problem with conflict graph (KCG) to pick the rule set with the highest total weight under the power limit, with safety rules as hard constraints. A Node-RED dashboard (IN-AE) is used to monitor and control the demo. An MIT App Inventor project is also included, but it was not used in the demo and has not been tested.
 
 ---
 
