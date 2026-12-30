@@ -62,7 +62,7 @@ sh scripts/start_demo.sh      # terminal 2: Semantic IPE, simulator, resource tr
 
 ### 3. Interact with the smart classroom
 
-Open `http://<host>:1880/dashboard` or import `app_inventor/SmartClassroom.aia` into MIT App Inventor, enter the token, and trigger the scenarios.
+Open `http://<host>:1880/dashboard`, enter the token, and trigger the scenarios.
 
 ```bash
 python3 scripts/check.py                        # health check
