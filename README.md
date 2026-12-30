@@ -4,7 +4,7 @@ A resource-aware semantic rule coordination system for a smart classroom, built 
 
 ---
 
-## 📁 Project Structure
+##  Project Structure
 
 ```
 .
@@ -40,7 +40,7 @@ A resource-aware semantic rule coordination system for a smart classroom, built 
 
 ---
 
-## 🚀 Usage
+##  Usage
 
 ### 1. Install dependencies
 
@@ -75,12 +75,6 @@ Use `.venv/bin/python` instead of `python3` for the commands above if you instal
 
 ---
 
-## 👤 Author
+##  Author
 
 Developed by [蔡皓宇](https://github.com/rookiecoderhoward)
-
----
-
-## 📄 License
-
-This project is provided for academic and educational use only. You may extend or modify it freely.
